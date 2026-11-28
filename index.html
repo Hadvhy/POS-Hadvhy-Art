@@ -181,7 +181,7 @@ function auth(m){
   f("p1",IMG("lock","🔒"),"password","Password",`onkeydown="if(event.key=='Enter')doLogin()"`)+
   `<div class="rm"><label><input type="checkbox" id="rm" checked> Ingat Saya</label><a onclick="lupa()">Lupa Password?</a></div>`)+
   `<p id="err" class="r sm" style="margin:8px 0 0"></p><button class="pbtn" onclick="${s?"doSetup()":"doLogin()"}">${s?"Buat Akun":IMG("masuk","➜")+" Masuk"}</button></div>
-  <div class="lgf">${IMG("shield","🛡️")} Keamanan Data Anda Terjamin &nbsp;|&nbsp; ${IMG("heart","❤️")} Solusi Keuangan Keluarga<br>${API?"Data tersinkron ke Google Spreadsheet":"Data tersimpan di perangkat ini"}</div></div>`;
+  <div class="lgf">${IMG("shield","🛡️")} Keamanan Data Anda Terjamin &nbsp;|&nbsp; ${IMG("heart","❤️")} Solusi Keuangan Keluarga<br>${API?"Data tersinkron ke Google Spreadsheet":"Data tersimpan di perangkat ini"}${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<br><a onclick="pasang()" style="color:var(--b);font-weight:700;cursor:pointer">📲 Pasang di Layar Utama HP</a> · <a onclick="cekPwa()" style="color:var(--b);font-weight:700;cursor:pointer">Cek Instalasi</a>`}</div></div>`;
 }
 async function doSetup(){
   const a=$("a1").value.trim(),b=$("a2").value.trim(),p=$("p1").value;
@@ -330,7 +330,7 @@ function rep(){
 function set(){
   return `<div class="head"><b>⚙️ Pengaturan</b></div>
   <div class="card" style="display:flex;gap:14px;align-items:center"><div class="ava" style="width:56px;height:56px;font-size:22px">${esc(me[0]).toUpperCase()}</div><div><b style="font-size:17px">${esc(me)}</b><br><small class="mu">Keluarga ${esc(acc.m[0])} & ${esc(acc.m[1])}</small></div></div>
-  <div class="card menu"><button onclick="sub('rem')">⏰ Tagihan & Pajak (PDAM, pulsa, pajak motor/mobil)</button><button onclick="sub('bud')">🎯 Anggaran Bulanan</button><button onclick="sub('dat')">💾 Data & Cadangan</button>${API?`<button onclick="sync()">🔄 Sinkron dari Spreadsheet</button>`:""}${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<button onclick="pasang()">📲 Pasang di Layar Utama HP</button>`}<button onclick="chPw()">🔑 Ganti Kata Sandi</button><button onclick="logout()" style="color:var(--r)">⎋ Keluar</button></div>`;
+  <div class="card menu"><button onclick="sub('rem')">⏰ Tagihan & Pajak (PDAM, pulsa, pajak motor/mobil)</button><button onclick="sub('bud')">🎯 Anggaran Bulanan</button><button onclick="sub('dat')">💾 Data & Cadangan</button>${API?`<button onclick="sync()">🔄 Sinkron dari Spreadsheet</button>`:""}${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<button onclick="pasang()">📲 Pasang di Layar Utama HP</button><button onclick="cekPwa()">🔍 Cek Instalasi</button>`}<button onclick="chPw()">🔑 Ganti Kata Sandi</button><button onclick="logout()" style="color:var(--r)">⎋ Keluar</button></div>`;
 }
 function rem(){
   const ds=dueList();
@@ -374,6 +374,22 @@ let DP=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DP=e})
 async function pasang(){
   if(DP){DP.prompt();await DP.userChoice;DP=null;return}
   alert(/iphone|ipad|ipod/i.test(navigator.userAgent)?"Di iPhone/iPad: buka dengan Safari, ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih \"Tambah ke Layar Utama\".":"Di Android: buka menu browser (titik tiga), lalu pilih \"Instal aplikasi\" atau \"Tambahkan ke layar utama\".");
+}
+async function cekPwa(){
+  const ok=(b,t)=>(b?"✅ ":"❌ ")+t,L=[],ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua);
+  const ex=async u=>{try{return (await fetch(u,{cache:"no-store"})).ok}catch(e){return false}};
+  L.push(ok(location.protocol=="https:"||location.hostname=="localhost","Dibuka lewat https:// ("+location.protocol+")"));
+  L.push(ok(await ex("manifest.webmanifest"),"File manifest.webmanifest ditemukan"));
+  L.push(ok(await ex("icons/icon-192.png"),"icons/icon-192.png ditemukan"));
+  L.push(ok(await ex("icons/icon-512.png"),"icons/icon-512.png ditemukan"));
+  L.push(ok(await ex("sw.js"),"File sw.js ditemukan"));
+  let sw=false;try{sw=!!(await navigator.serviceWorker.getRegistration())}catch(e){}
+  L.push(ok(sw,"Service worker terdaftar"));
+  L.push(ok(matchMedia("(display-mode: standalone)").matches||navigator.standalone,"Sudah berjalan sebagai aplikasi (bukan di tab browser)"));
+  if(ios)L.push("ℹ️ iPhone: pasang manual lewat Safari › Bagikan › Tambah ke Layar Utama (Chrome iPhone tidak bisa)");
+  else L.push(ok(!!DP,"Browser siap menampilkan kotak instal (khusus Chrome/Edge Android)"));
+  if(/FBAN|FBAV|Instagram|Line|WhatsApp|; wv\)/i.test(ua))L.push("⚠️ Anda membuka dari dalam aplikasi lain (WhatsApp/Instagram dll). Buka lewat Chrome atau Safari.");
+  alert(L.join("\n"));
 }
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 boot();
