@@ -116,6 +116,7 @@ lain:{n:"Lainnya",i:"📦",s:["Lain-lain"]}};
 const IN=["Gaji Suami","Gaji Istri","Usaha Suami","Usaha Istri","Bonus / THR","Lain-lain"],INI=["👨‍💼","👩‍💼","🛠️","🧰","🎉","➕"];
 const WHO=["Suami","Istri","Bersama"],PAL=["#2f6bef","#22b573","#f59e0b","#8b5cf6","#ef4444","#06b6d4","#ec4899","#84cc16","#14b8a6","#f97316","#6366f1","#94a3b8"];
 const col=k=>PAL[Object.keys(C).indexOf(k)]||"#94a3b8";
+const VER="v2";
 const $=id=>document.getElementById(id);
 const CFG=window.APP_CONFIG||{},ICD=CFG.ICON_DIR||"icons/",ICX=CFG.ICON_EXT||"png",BG=CFG.BG_LOGIN||"icons/bg-login.png";
 const IMG=(n,e)=>`<img class="im" src="${ICD}${n}.${ICX}" alt="${e}" onload="this.parentNode.classList.add('hasimg')" onerror="this.outerHTML=this.alt">`;
@@ -181,7 +182,7 @@ function auth(m){
   f("p1",IMG("lock","🔒"),"password","Password",`onkeydown="if(event.key=='Enter')doLogin()"`)+
   `<div class="rm"><label><input type="checkbox" id="rm" checked> Ingat Saya</label><a onclick="lupa()">Lupa Password?</a></div>`)+
   `<p id="err" class="r sm" style="margin:8px 0 0"></p><button class="pbtn" onclick="${s?"doSetup()":"doLogin()"}">${s?"Buat Akun":IMG("masuk","➜")+" Masuk"}</button></div>
-  <div class="lgf">${IMG("shield","🛡️")} Keamanan Data Anda Terjamin &nbsp;|&nbsp; ${IMG("heart","❤️")} Solusi Keuangan Keluarga<br>${API?"Data tersinkron ke Google Spreadsheet":"Data tersimpan di perangkat ini"}${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<br><a onclick="pasang()" style="color:var(--b);font-weight:700;cursor:pointer">📲 Pasang di Layar Utama HP</a> · <a onclick="cekPwa()" style="color:var(--b);font-weight:700;cursor:pointer">Cek Instalasi</a>`}</div></div>`;
+  <div class="lgf">${IMG("shield","🛡️")} Keamanan Data Anda Terjamin &nbsp;|&nbsp; ${IMG("heart","❤️")} Solusi Keuangan Keluarga<br>${API?"Data tersinkron ke Google Spreadsheet":"Data tersimpan di perangkat ini"} · ${VER}<br><a onclick="segar()" style="color:var(--b);font-weight:700;cursor:pointer">♻️ Muat versi terbaru</a>${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<br><a onclick="pasang()" style="color:var(--b);font-weight:700;cursor:pointer">📲 Pasang di Layar Utama HP</a> · <a onclick="cekPwa()" style="color:var(--b);font-weight:700;cursor:pointer">Cek Instalasi</a>`}</div></div>`;
 }
 async function doSetup(){
   const a=$("a1").value.trim(),b=$("a2").value.trim(),p=$("p1").value;
@@ -330,7 +331,7 @@ function rep(){
 function set(){
   return `<div class="head"><b>⚙️ Pengaturan</b></div>
   <div class="card" style="display:flex;gap:14px;align-items:center"><div class="ava" style="width:56px;height:56px;font-size:22px">${esc(me[0]).toUpperCase()}</div><div><b style="font-size:17px">${esc(me)}</b><br><small class="mu">Keluarga ${esc(acc.m[0])} & ${esc(acc.m[1])}</small></div></div>
-  <div class="card menu"><button onclick="sub('rem')">⏰ Tagihan & Pajak (PDAM, pulsa, pajak motor/mobil)</button><button onclick="sub('bud')">🎯 Anggaran Bulanan</button><button onclick="sub('dat')">💾 Data & Cadangan</button>${API?`<button onclick="sync()">🔄 Sinkron dari Spreadsheet</button>`:""}${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<button onclick="pasang()">📲 Pasang di Layar Utama HP</button><button onclick="cekPwa()">🔍 Cek Instalasi</button>`}<button onclick="chPw()">🔑 Ganti Kata Sandi</button><button onclick="logout()" style="color:var(--r)">⎋ Keluar</button></div>`;
+  <div class="card menu"><button onclick="sub('rem')">⏰ Tagihan & Pajak (PDAM, pulsa, pajak motor/mobil)</button><button onclick="sub('bud')">🎯 Anggaran Bulanan</button><button onclick="sub('dat')">💾 Data & Cadangan</button>${API?`<button onclick="sync()">🔄 Sinkron dari Spreadsheet</button>`:""}${(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"":`<button onclick="pasang()">📲 Pasang di Layar Utama HP</button><button onclick="cekPwa()">🔍 Cek Instalasi</button>`}<button onclick="segar()">♻️ Muat Versi Terbaru (${VER})</button><button onclick="chPw()">🔑 Ganti Kata Sandi</button><button onclick="logout()" style="color:var(--r)">⎋ Keluar</button></div>`;
 }
 function rem(){
   const ds=dueList();
@@ -391,7 +392,10 @@ async function cekPwa(){
   if(/FBAN|FBAV|Instagram|Line|WhatsApp|; wv\)/i.test(ua))L.push("⚠️ Anda membuka dari dalam aplikasi lain (WhatsApp/Instagram dll). Buka lewat Chrome atau Safari.");
   alert(L.join("\n"));
 }
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>{const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}})});
+async function segar(){try{(await navigator.serviceWorker.getRegistrations()).forEach(x=>x.unregister());(await caches.keys()).forEach(k=>caches.delete(k))}catch(e){}location.href=location.pathname+"?r="+Date.now()}
 boot();
 </script>
 </body>
